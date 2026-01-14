@@ -98,3 +98,49 @@ def check_api_password(credentials: Optional[HTTPAuthorizationCredentials] = Non
         )
     
     return True
+
+
+from fastapi import Security
+
+
+def check_agent_token(
+    credentials: Optional[HTTPAuthorizationCredentials] = Security(
+        HTTPBearer(auto_error=False)
+    ),
+) -> bool:
+    """
+    Dependency to check for Agent API Token.
+    """
+    agent_token = os.environ.get("OPEN_NOTEBOOK_AGENT_TOKEN")
+    
+    # If no agent token is configured, deny access
+    if not agent_token:
+        raise HTTPException(
+            status_code=503, 
+            detail="Agent access not configured. Set OPEN_NOTEBOOK_AGENT_TOKEN."
+        )
+
+    # No credentials provided
+    if not credentials:
+        raise HTTPException(
+            status_code=401,
+            detail="Missing authorization",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    if credentials.scheme.lower() != "bearer":
+         raise HTTPException(
+            status_code=401,
+            detail="Invalid authentication scheme",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Check token
+    if credentials.credentials != agent_token:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid agent token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    return True

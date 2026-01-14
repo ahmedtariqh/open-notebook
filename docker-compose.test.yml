@@ -1,0 +1,29 @@
+services:
+  surrealdb:
+    image: surrealdb/surrealdb:v2
+    environment:
+      - SURREAL_EXPERIMENTAL_GRAPHQL=true
+    ports:
+      - "8000:8000"
+    command: start --log info --user root --pass root memory
+    restart: always
+
+  open_notebook:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5055:5055"
+    environment:
+      - OPEN_NOTEBOOK_AGENT_TOKEN=secret_agent_man
+      - OPEN_NOTEBOOK_PASSWORD=admin
+      - SURREAL_URL=ws://surrealdb:8000/rpc
+      - SURREAL_USER=root
+      - SURREAL_PASS=root
+      - SURREAL_NAMESPACE=test
+      - SURREAL_DATABASE=test
+      - LOG_LEVEL=DEBUG
+    depends_on:
+      - surrealdb
+    volumes:
+      - ./notebook_data:/app/data
